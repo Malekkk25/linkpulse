@@ -3,3 +3,16 @@ services:
     build: .
     ports:
       - "8000:8000"
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  traffic:
+    image: python:3.13-slim
+    command: python -u /traffic.py
+    volumes:
+      - ./traffic.py:/traffic.py:ro
+    depends_on:
+      - api
