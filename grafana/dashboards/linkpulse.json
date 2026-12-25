@@ -1,0 +1,31 @@
+{
+  "uid": "linkpulse",
+  "title": "LinkPulse",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {"from": "now-5m", "to": "now"},
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Links analysed", "gridPos": {"x": 0, "y": 0, "w": 24, "h": 5},
+     "fieldConfig": {"defaults": {}, "overrides": [
+       {"matcher": {"id": "byName", "options": "DANGEROUS"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]},
+       {"matcher": {"id": "byName", "options": "SUSPICIOUS"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}]},
+       {"matcher": {"id": "byName", "options": "LOW RISK"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]}]},
+     "targets": [{"refId": "A", "expr": "sum by (verdict) (linkpulse_links_total)", "legendFormat": "{{verdict}}"}]},
+    {"id": 2, "type": "timeseries", "title": "Links per second, by verdict", "gridPos": {"x": 0, "y": 5, "w": 12, "h": 9},
+     "fieldConfig": {"defaults": {}, "overrides": [
+       {"matcher": {"id": "byName", "options": "DANGEROUS"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]},
+       {"matcher": {"id": "byName", "options": "SUSPICIOUS"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}]},
+       {"matcher": {"id": "byName", "options": "LOW RISK"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]}]},
+     "targets": [{"refId": "A", "expr": "sum by (verdict) (rate(linkpulse_links_total[20s]))", "legendFormat": "{{verdict}}"}]},
+    {"id": 3, "type": "timeseries", "title": "Requests per second, by route and status", "gridPos": {"x": 12, "y": 5, "w": 12, "h": 9},
+     "targets": [{"refId": "A", "expr": "sum by (path, status) (rate(linkpulse_requests_total[20s]))", "legendFormat": "{{path}} {{status}}"}]},
+    {"id": 4, "type": "timeseries", "title": "Errors per second", "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
+     "fieldConfig": {"defaults": {}, "overrides": [
+       {"matcher": {"id": "byName", "options": "404"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]},
+       {"matcher": {"id": "byName", "options": "422"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}]}]},
+     "targets": [{"refId": "A", "expr": "sum by (status) (rate(linkpulse_requests_total{status=~\"4..|5..\"}[20s]))", "legendFormat": "{{status}}"}]},
+    {"id": 5, "type": "timeseries", "title": "Average response time", "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
+     "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+     "targets": [{"refId": "A", "expr": "sum by (path) (rate(linkpulse_request_seconds_sum[1m])) / sum by (path) (rate(linkpulse_request_seconds_count[1m]))", "legendFormat": "{{path}}"}]}
+  ]
+}

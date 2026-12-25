@@ -4,7 +4,7 @@ WORKDIR /app
 # Install libraries first so Docker can reuse this layer
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY main.py .
+COPY main.py observability.py ./
 # Run as a normal user, not admin (security)
 RUN useradd -m appuser
 USER appuser
