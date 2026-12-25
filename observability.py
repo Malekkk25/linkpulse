@@ -4,6 +4,8 @@ import time
 
 from fastapi import Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from urllib.parse import urlparse
+
 
 # Metrics: numbers that Prometheus will collect
 REQUESTS = Counter("linkpulse_requests_total", "Requests", ["path", "status"])
@@ -17,6 +19,8 @@ log.setLevel(logging.INFO)
 
 
 def record(request, status, seconds):
+    if request.url.path == "/metrics":   # new
+        return                           # new
     route = request.scope.get("route")
     path = route.path if route else "unknown"
     REQUESTS.labels(path, status).inc()
@@ -31,6 +35,10 @@ def record(request, status, seconds):
         "duration_ms": round(seconds * 1000, 2),
     }))
 
+def link_checked(url, verdict):
+    LINKS.labels(verdict).inc()
+    host = urlparse(url if "://" in url else "http://" + url).hostname
+    log.info(json.dumps({"event": "link_checked", "domain": host, "verdict": verdict}))
 
 def setup(app):
     # Runs around every request

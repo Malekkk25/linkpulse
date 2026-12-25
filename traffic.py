@@ -5,14 +5,24 @@ import urllib.error
 import urllib.request
 
 API = "http://api:8000"
-LINKS = [
-    "https://google.com",                    # low risk
-    "https://github.com",                    # low risk
-    "https://wikipedia.org",                 # low risk
-    "http://example.com/free-gift",          # suspicious
-    "http://a.b.c.d.example.com",            # suspicious
-    "http://192.168.1.1/login-verify",       # dangerous
-    "http://admin@10.0.0.1/bank-password",   # dangerous
+SECONDS = 30  # length of each phase
+
+
+def link(url):
+    return ("/check", {"url": url})
+
+
+SAFE = [link("https://google.com"), link("https://github.com")]
+SUSPICIOUS = [link("http://example.com/free-gift"), link("http://a.b.c.d.example.com")]
+DANGEROUS = [link("http://192.168.1.1/login-verify"), link("http://admin@10.0.0.1/bank")]
+ERRORS = [("/nothing", None), ("/check", {})]  # 404 and 422
+
+PHASES = [  # name, requests per second, what is sent
+    ("calm", 1, SAFE),
+    ("rush hour", 8, SAFE + SUSPICIOUS),
+    ("phishing attack", 5, DANGEROUS),
+    ("errors", 3, ERRORS),
+    ("calm again", 1, SAFE),
 ]
 
 
@@ -34,18 +44,10 @@ for _ in range(30):
         break
     time.sleep(1)
 
-for number in range(1, 201):
-    action = random.choices(
-        ["check", "stats", "health", "bad request", "unknown page"],
-        weights=[70, 10, 10, 5, 5],
-    )[0]
-    if action == "check":
-        status = call("/check", {"url": random.choice(LINKS)})
-    elif action == "bad request":
-        status = call("/check", {})   # error 422
-    elif action == "unknown page":
-        status = call("/nothing")     # error 404
-    else:
-        status = call("/" + action)
-    print(number, action, status)
-    time.sleep(random.uniform(0.1, 1.0))
+random.seed(42)  # same traffic on every run
+for name, speed, requests in PHASES:
+    print("---", name)
+    for _ in range(speed * SECONDS):
+        path, data = random.choice(requests)
+        print(path, call(path, data))
+        time.sleep(1 / speed)

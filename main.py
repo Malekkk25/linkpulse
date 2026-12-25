@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI
 from pydantic import BaseModel
-from observability import LINKS, setup
+from observability import link_checked, setup
 
 app = FastAPI(title="LinkPulse")
 setup(app)
@@ -79,7 +79,7 @@ def health():
 @app.post("/check")
 def check(link: Link):
     result = analyse(link.url)
-    LINKS.labels(result["verdict"]).inc()
+    link_checked(link.url, result["verdict"])
     counts[result["verdict"]] += 1
     recent.appendleft({"url": link.url, "verdict": result["verdict"]})
     return result
