@@ -1,3 +1,6 @@
 fastapi[standard]
 pytest
 prometheus-client
+opentelemetry-distro
+opentelemetry-exporter-otlp-proto-http
+opentelemetry-instrumentation-fastapi

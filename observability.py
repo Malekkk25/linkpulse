@@ -5,7 +5,7 @@ import time
 from fastapi import Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from urllib.parse import urlparse
-
+from opentelemetry import trace
 
 # Metrics: numbers that Prometheus will collect
 REQUESTS = Counter("linkpulse_requests_total", "Requests", ["path", "status"])
@@ -39,6 +39,7 @@ def link_checked(url, verdict):
     LINKS.labels(verdict).inc()
     host = urlparse(url if "://" in url else "http://" + url).hostname
     log.info(json.dumps({"event": "link_checked", "domain": host, "verdict": verdict}))
+    trace.get_current_span().set_attribute("linkpulse.verdict", verdict)
 
 def setup(app):
     # Runs around every request
