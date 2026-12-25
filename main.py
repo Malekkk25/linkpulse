@@ -1,5 +1,6 @@
 import ipaddress
 import time
+from collections import Counter, deque
 from urllib.parse import urlparse
 
 from fastapi import FastAPI
@@ -8,6 +9,8 @@ from pydantic import BaseModel
 app = FastAPI(title="LinkPulse")
 START = time.time()  # when the app started
 WORDS = ["login", "verify", "password", "bank", "free", "gift"]
+counts = Counter()  # number of links per verdict
+recent = deque(maxlen=5)  # keeps only the last 5 links
 
 
 # The data the user must send
@@ -70,7 +73,21 @@ def health():
     }
 
 
-# Analyse one link
+# Analyse one link and remember the result
 @app.post("/check")
 def check(link: Link):
-    return analyse(link.url)
+    result = analyse(link.url)
+    counts[result["verdict"]] += 1
+    recent.appendleft({"url": link.url, "verdict": result["verdict"]})
+    return result
+
+
+# What has been analysed since the app started?
+@app.get("/stats")
+def stats():
+    total = sum(counts.values())
+    return {
+        "message": f"{total} link(s) analysed, {counts['DANGEROUS']} dangerous",
+        "by_verdict": counts,
+        "recent": list(recent),
+    }
