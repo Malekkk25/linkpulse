@@ -1,0 +1,76 @@
+stages:
+  - test
+  - security
+  - container
+
+test:
+  stage: test
+  image: python:3.13-slim
+
+  script:
+    - pip install -r requirements.txt
+    - python -m pytest -v
+
+sast:
+  stage: security
+  image: python:3.13-slim
+
+  script:
+    - pip install bandit
+    - bandit main.py observability.py -f txt -o bandit-report.txt
+
+  artifacts:
+    when: always
+    paths:
+      - bandit-report.txt
+    expire_in: 1 week
+
+container_validation:
+  stage: container
+  image: docker:29-cli
+
+  services:
+    - name: docker:29-dind
+      alias: docker
+
+  variables:
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+
+  script:
+    - docker info
+    - docker build -t linkpulse:$CI_COMMIT_SHA .
+    - docker network create linkpulse-ci
+    - docker run -d --name api --network linkpulse-ci linkpulse:$CI_COMMIT_SHA
+
+    - |
+      docker run --rm --network linkpulse-ci curlimages/curl:8.12.1 \
+        --retry 30 --retry-all-errors --retry-delay 1 \
+        -fsS http://api:8000/health
+
+    - mkdir -p zap
+    - chmod 777 zap
+
+    - |
+      docker run --rm --network linkpulse-ci \
+        -v "$CI_PROJECT_DIR/zap:/zap/wrk" \
+        ghcr.io/zaproxy/zaproxy:stable \
+        zap-api-scan.py -t http://api:8000/openapi.json \
+        -f openapi -r zap-report.html -I
+
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" \
+          -u "$CI_REGISTRY_USER" --password-stdin
+
+        docker tag linkpulse:$CI_COMMIT_SHA "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+      fi
+
+  artifacts:
+    when: always
+    paths:
+      - zap/zap-report.html
+    expire_in: 1 week
