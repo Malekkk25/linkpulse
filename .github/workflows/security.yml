@@ -12,7 +12,15 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install bandit
-      - run: bandit main.py observability.py
+      - name: Run Bandit SAST scan
+         run: bandit main.py observability.py -f txt -o bandit-report.txt
+
+      - name: Save SAST report
+        if: always()
+      - uses: actions/upload-artifact@v6
+        with:
+           name: bandit-report
+           path: bandit-report.txt
   dast:
     runs-on: ubuntu-latest
     steps:
