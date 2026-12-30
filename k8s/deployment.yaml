@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkpulse
+  namespace: linkpulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: linkpulse
+  template:
+    metadata:
+      labels:
+        app: linkpulse
+    spec:
+      containers:
+        - name: linkpulse
+          image: malekk25/linkpulse:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10

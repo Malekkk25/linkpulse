@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: linkpulse
+  namespace: linkpulse
+spec:
+  type: ClusterIP
+  selector:
+    app: linkpulse
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP
